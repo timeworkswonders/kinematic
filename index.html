@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinematica del punto materiale nel piano</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="renderFormulas()"></script>
+<style>
+:root{
+  --bg:#0f1420; --panel:#161d2c; --panel2:#1c2537; --line:#2a3550; --txt:#dce3f0; --mut:#8b97b0; --acc:#4ea1ff;
+  --cr:#4ea1ff; --cv:#3ddc84; --ca:#ff5c6c; --cat:#ffb347; --can:#c77dff; --cpr:#22d3c5; --cpt:#f472b6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+header{height:46px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0;font-weight:600}
+header span{color:var(--mut);font-size:13px}
+.app{display:grid;grid-template-columns:300px 1fr 380px;height:calc(100% - 46px)}
+aside{overflow-y:auto;background:var(--panel);padding:10px 12px}
+aside#left{border-right:1px solid var(--line)}
+aside#right{border-left:1px solid var(--line)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:14px 0 6px;font-weight:600}
+h2:first-child{margin-top:4px}
+select,input[type=text],input[type=number],button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
+select{width:100%}
+button{cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:#06101f;border-color:var(--acc);font-weight:600}
+.desc{color:var(--mut);font-size:13px;margin:8px 0 4px}
+.prm{display:grid;grid-template-columns:44px 1fr 66px 34px;align-items:center;gap:6px;margin:5px 0}
+.prm label{font-style:italic;font-family:"Cambria Math",Cambria,serif;font-size:15px}
+.prm input[type=number]{width:66px;padding:3px 5px}
+.prm .u{color:var(--mut);font-size:12px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.tg{display:flex;align-items:center;gap:7px;margin:3px 0;cursor:pointer;user-select:none}
+.tg i{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+.custom input[type=text]{width:100%;font-family:Consolas,monospace;margin:3px 0 6px}
+.custom .row{display:flex;gap:6px;align-items:center}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#stage{flex:1;position:relative;min-height:260px}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+#cv.drag{cursor:grabbing}
+#legend{position:absolute;top:8px;left:8px;background:rgba(15,20,32,.82);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;pointer-events:none}
+#legend div{display:flex;align-items:center;gap:6px}
+#legend b{width:18px;height:3px;display:inline-block;border-radius:2px}
+#hint{position:absolute;bottom:6px;right:10px;color:var(--mut);font-size:11.5px;pointer-events:none}
+.stageBtns{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+#controls{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);background:var(--panel)}
+#controls input[type=range]{flex:1}
+#tread{font-family:Consolas,monospace;min-width:150px;text-align:right}
+#chartwrap{height:200px;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
+#chartbar{display:flex;gap:8px;align-items:center;padding:5px 12px}
+#chartbar select{width:auto}
+#chartbox{flex:1;position:relative}
+#chart{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:2px 4px;border-bottom:1px solid #222c42}
+td:first-child{font-family:"Cambria Math",Cambria,serif;font-style:italic;font-size:14.5px}
+td.n{text-align:right;font-family:Consolas,monospace}
+td.u{color:var(--mut);font-size:12px;width:44px}
+tr.g td{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-style:normal;font-family:inherit;padding-top:8px;border-bottom:none}
+.fx{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;overflow-x:auto}
+.fx .l{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.fx .katex-display{margin:4px 0}
+.fx code,.texfb{font-family:Consolas,monospace;font-size:12.5px;color:#cfe3ff;white-space:pre-wrap}
+.tabs{display:flex;gap:4px;margin-bottom:6px}
+.tabs button{flex:1}
+.tabs button.on{background:var(--acc);color:#06101f;border-color:var(--acc);font-weight:600}
+.err{color:#ff8a8a;font-size:12px;min-height:16px}
+@media (max-width:1250px){.app{grid-template-columns:280px 1fr}aside#right{grid-column:1/3;border-left:none;border-top:1px solid var(--line);max-height:none}.app{height:auto}main{height:calc(100vh - 46px)}}
+</style>
+</head>
+<body>
+<header><h1>Cinematica del punto materiale nel piano</h1><span>traiettoria · vettori posizione, velocità, accelerazione · componenti cartesiane, intrinseche e polari</span></header>
+<div class="app">
+<aside id="left">
+  <h2>Tipo di moto</h2>
+  <select id="motion"></select>
+  <div class="desc" id="desc"></div>
+  <div class="custom" id="custom" hidden>
+    <h2>Legge oraria personalizzata</h2>
+    <div class="row"><select id="examples"><option value="">— esempi —</option></select></div>
+    <label>x(t) =</label><input type="text" id="ex" value="6*cos(t)/(1+sin(t)^2)">
+    <label>y(t) =</label><input type="text" id="ey" value="6*sin(t)*cos(t)/(1+sin(t)^2)">
+    <div class="row"><label>t<sub>max</sub> =</label><input type="number" id="etmax" value="6.2832" step="0.5" style="width:90px"><span class="u">s</span>
+      <button class="primary" id="eapply">Applica</button></div>
+    <div class="err" id="eerr"></div>
+    <div class="desc">Funzioni: sin cos tan asin acos atan sinh cosh tanh exp ln log sqrt abs sign pow min max, costanti pi, e; potenza con ^.</div>
+  </div>
+  <h2>Parametri</h2>
+  <div id="params"></div>
+  <h2>Visualizzazione</h2>
+  <div id="toggles"></div>
+  <h2>Scala dei vettori</h2>
+  <div class="prm"><label>v</label><input type="range" id="sv" min="-1" max="1" step="0.01" value="0"><span id="svv" class="u">×1.00</span><span></span></div>
+  <div class="prm"><label>a</label><input type="range" id="sa" min="-1" max="1" step="0.01" value="0"><span id="sav" class="u">×1.00</span><span></span></div>
+  <div class="desc">La lunghezza delle frecce è proporzionale al modulo; la scala si adatta automaticamente a ciascun moto (cursori: fattore moltiplicativo).</div>
+</aside>
+
+<main>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="legend"></div>
+    <div class="stageBtns"><button id="fitBtn" title="Adatta la vista alla traiettoria">⤢ Adatta</button></div>
+    <div id="hint">rotella: zoom · trascina: sposta · doppio clic: adatta</div>
+  </div>
+  <div id="controls">
+    <button id="play" class="primary" style="width:84px">⏸ Pausa</button>
+    <button id="reset" title="Riporta t = 0">⏮</button>
+    <button id="stepb" title="Passo indietro">◀</button>
+    <button id="stepf" title="Passo avanti">▶</button>
+    <select id="speed" style="width:auto"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <label class="tg"><input type="checkbox" id="loop" checked>ripeti</label>
+    <input type="range" id="tslider" min="0" max="1000" value="0">
+    <span id="tread">t = 0.00 s</span>
+  </div>
+  <div id="chartwrap">
+    <div id="chartbar"><span style="color:var(--mut)">Grafico orario:</span>
+      <select id="chartSel">
+        <option value="pos">Posizione: x(t), y(t), |r|(t)</option>
+        <option value="vel" selected>Velocità: vₓ(t), v_y(t), |v|(t)</option>
+        <option value="acc">Accelerazione: aₓ(t), a_y(t), |a|(t)</option>
+        <option value="intr">Acc. intrinseche: aₜ(t), aₙ(t)</option>
+        <option value="polv">Velocità polari: v_r(t), v_θ(t)</option>
+        <option value="pola">Acc. polari: a_r(t), a_θ(t)</option>
+        <option value="ang">Polari: r(t), θ(t)</option>
+      </select>
+      <span id="chartLeg" style="font-size:12.5px"></span>
+    </div>
+    <div id="chartbox"><canvas id="chart"></canvas></div>
+  </div>
+</main>
+
+<aside id="right">
+  <div class="tabs"><button id="tabV" class="on">Valori istantanei</button><button id="tabF">Formule</button></div>
+  <div id="paneV"><table id="vals"></table></div>
+  <div id="paneF" hidden>
+    <h2>Equazioni del moto selezionato</h2><div id="fSpec"></div>
+    <h2>Grandezze caratteristiche (valori attuali)</h2><div id="fInfo"></div>
+    <h2>Relazioni generali</h2><div id="fGen"></div>
+  </div>
+</aside>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const D2R = Math.PI/180, TAU = 2*Math.PI;
+const fmt = (x,d=2) => { if(x===undefined||x===null||!isFinite(x)) return '—'; if(Math.abs(x)<1e-6) x=0; return Math.abs(x)>=1e5 ? x.toExponential(2) : x.toFixed(d); };
+const F = (x,d=2) => fmt(x,d).replace('—','\\infty');
+const U = s => String.raw`\,\mathrm{${s}}`;
+const COL = {r:'#4ea1ff', rc:'#8cc4ff', v:'#3ddc84', vc:'#8ff0b8', a:'#ff5c6c', ac:'#ff9aa5', at:'#ffb347', an:'#c77dff', pr:'#22d3c5', pt:'#f472b6', osc:'#ffd166', traj:'#5d6b8a'};
+const P_ = (k,label,min,max,step,v,unit) => ({k,label,min,max,step,v,unit});
+
+/* ======================= DEFINIZIONE DEI MOTI ======================= */
+const MOTIONS = [
+{ id:'mru', group:'Moti rettilinei', name:'Rettilineo uniforme',
+  desc:'Il punto percorre una retta con velocità costante (modulo, direzione e verso). L\'accelerazione è nulla: spazi uguali in tempi uguali.',
+  params:[P_('x0','x₀',-10,10,0.1,-6,'m'),P_('y0','y₀',-10,10,0.1,-3,'m'),P_('v','v',0,10,0.1,2,'m/s'),P_('th','θ',-180,180,1,30,'°')],
+  tMax:p=>6,
+  pos:(t,p)=>{const c=Math.cos(p.th*D2R),s=Math.sin(p.th*D2R);return [p.x0+p.v*c*t,p.y0+p.v*s*t];},
+  tex:p=>[
+    ['Legge oraria (vettoriale)',String.raw`\vec r(t)=\vec r_0+\vec v\,t`],
+    ['Componenti',String.raw`x(t)=x_0+v\cos\theta\;t\qquad y(t)=y_0+v\sin\theta\;t`],
+    ['Velocità',String.raw`\vec v=v\cos\theta\,\hat\imath+v\sin\theta\,\hat\jmath=\text{costante}`],
+    ['Accelerazione',String.raw`\vec a=\dfrac{d\vec v}{dt}=\vec 0\quad\Rightarrow\quad a_t=0,\;\;a_n=0`],
+    ['Legge oraria lungo la traiettoria',String.raw`s(t)=v\,t`],
+    ['Traiettoria',String.raw`y-y_0=\tan\theta\,(x-x_0)`]],
+  info:p=>[String.raw`v_x=${F(p.v*Math.cos(p.th*D2R))}${U('m/s')}\qquad v_y=${F(p.v*Math.sin(p.th*D2R))}${U('m/s')}`,
+           String.raw`\text{pendenza della retta: }\tan\theta=${F(Math.tan(p.th*D2R))}`]
+},
+{ id:'mrua', group:'Moti rettilinei', name:'Rettilineo uniformemente accelerato',
+  desc:'Moto lungo una retta con accelerazione costante parallela alla traiettoria. Se v₀ e a hanno segno opposto il punto rallenta, si ferma e inverte il verso.',
+  params:[P_('x0','x₀',-10,10,0.1,-6,'m'),P_('y0','y₀',-10,10,0.1,-2,'m'),P_('v0','v₀',-10,10,0.1,4,'m/s'),P_('a','a',-5,5,0.1,-1.5,'m/s²'),P_('th','θ',-180,180,1,20,'°')],
+  tMax:p=>6,
+  pos:(t,p)=>{const s=p.v0*t+0.5*p.a*t*t,c=Math.cos(p.th*D2R),n=Math.sin(p.th*D2R);return [p.x0+s*c,p.y0+s*n];},
+  tex:p=>[
+    ['Legge oraria lungo la retta',String.raw`s(t)=v_0\,t+\tfrac12\,a\,t^2`],
+    ['Componenti',String.raw`x(t)=x_0+s(t)\cos\theta\qquad y(t)=y_0+s(t)\sin\theta`],
+    ['Velocità',String.raw`v(t)=v_0+a\,t\qquad \vec v=v(t)\,(\cos\theta\,\hat\imath+\sin\theta\,\hat\jmath)`],
+    ['Accelerazione',String.raw`\vec a=a\,(\cos\theta\,\hat\imath+\sin\theta\,\hat\jmath)=\text{cost.}\qquad a_t=a,\;\;a_n=0`],
+    ['Relazione senza il tempo',String.raw`v^2=v_0^2+2\,a\,s`]],
+  info:p=>{const r=[String.raw`a_x=${F(p.a*Math.cos(p.th*D2R))}${U('m/s^2')}\quad a_y=${F(p.a*Math.sin(p.th*D2R))}${U('m/s^2')}`];
+    if(p.a!==0&&p.v0*p.a<0){const ti=-p.v0/p.a;r.push(String.raw`\text{inversione del moto: }t^*=-\dfrac{v_0}{a}=${F(ti)}${U('s')},\;\; s(t^*)=-\dfrac{v_0^2}{2a}=${F(-p.v0*p.v0/(2*p.a))}${U('m')}`);}
+    else r.push(String.raw`\text{nessuna inversione del verso del moto}`);return r;}
+},
+{ id:'parab', group:'Moti composti', name:'Moto parabolico (proiettile)',
+  desc:'Composizione di un moto rettilineo uniforme orizzontale e di un moto uniformemente accelerato verticale (gravità). La traiettoria è una parabola.',
+  params:[P_('x0','x₀',-15,15,0.1,-10,'m'),P_('h','h',0,20,0.1,0,'m'),P_('v0','v₀',0.5,30,0.1,13,'m/s'),P_('al','α',-90,90,1,55,'°'),P_('g','g',0.5,25,0.01,9.81,'m/s²')],
+  tMax:p=>{const vy=p.v0*Math.sin(p.al*D2R);return Math.max(0.05,(vy+Math.sqrt(vy*vy+2*p.g*p.h))/p.g);},
+  pos:(t,p)=>{const c=Math.cos(p.al*D2R),s=Math.sin(p.al*D2R);return [p.x0+p.v0*c*t,p.h+p.v0*s*t-0.5*p.g*t*t];},
+  tex:p=>[
+    ['Legge oraria',String.raw`x(t)=x_0+v_0\cos\alpha\;t\qquad y(t)=h+v_0\sin\alpha\;t-\tfrac12\,g\,t^2`],
+    ['Velocità',String.raw`v_x=v_0\cos\alpha=\text{cost.}\qquad v_y(t)=v_0\sin\alpha-g\,t`],
+    ['Accelerazione',String.raw`\vec a=\vec g=-g\,\hat\jmath\qquad a_t=\dfrac{\vec v\cdot\vec g}{v},\;\;a_n=\dfrac{g\,|v_x|}{v}`],
+    ['Traiettoria',String.raw`y=h+\tan\alpha\,(x-x_0)-\dfrac{g}{2v_0^2\cos^2\alpha}\,(x-x_0)^2`],
+    ['Tempo di volo (y = 0)',String.raw`t_v=\dfrac{v_0\sin\alpha+\sqrt{v_0^2\sin^2\alpha+2gh}}{g}`],
+    ['Quota massima',String.raw`y_{max}=h+\dfrac{v_0^2\sin^2\alpha}{2g}\qquad t_{max}=\dfrac{v_0\sin\alpha}{g}`],
+    ['Gittata (per h = 0)',String.raw`G=\dfrac{v_0^2\sin 2\alpha}{g}`]],
+  info:p=>{const c=Math.cos(p.al*D2R),s=Math.sin(p.al*D2R),tv=MOTIONS[2].tMax(p);
+    return [String.raw`t_v=${F(tv)}${U('s')}\qquad G=x(t_v)-x_0=${F(p.v0*c*tv)}${U('m')}`,
+      s>0?String.raw`y_{max}=${F(p.h+p.v0*p.v0*s*s/(2*p.g))}${U('m')}\;\text{ a }\;t_{max}=${F(p.v0*s/p.g)}${U('s')}`:String.raw`\text{lancio verso il basso: nessun massimo di quota}`,
+      String.raw`\text{all'apice: }\rho_{min}=\dfrac{v_x^2}{g}=${F((p.v0*c)**2/p.g)}${U('m')}`];},
+  draw:(ctx,V,p)=>{const s=Math.sin(p.al*D2R);if(s<=0)return;const ta=p.v0*s/p.g;const [x,y]=MOTIONS[2].pos(ta,p);V.dot(x,y,3,'#ffd166');V.text('y_max',x,y,'#ffd166',6,-8);}
+},
+{ id:'visc', group:'Moti composti', name:'Proiettile con resistenza viscosa',
+  desc:'Proiettile soggetto alla gravità e ad una resistenza proporzionale alla velocità (a = g − b·v). La traiettoria non è più simmetrica e tende ad un asintoto verticale.',
+  params:[P_('x0','x₀',-15,15,0.1,-10,'m'),P_('h','h',0,20,0.1,0,'m'),P_('v0','v₀',0.5,40,0.1,18,'m/s'),P_('al','α',-90,90,1,55,'°'),P_('g','g',0.5,25,0.01,9.81,'m/s²'),P_('b','b',0.01,2,0.01,0.35,'1/s')],
+  tMax:p=>{const f=t=>MOTIONS[3].pos(t,p)[1];let t=0.01,dt=0.02;while(t<200&&f(t)>=0)t+=dt;if(t>=200)return 20;let a=t-dt,b=t;for(let i=0;i<50;i++){const m=(a+b)/2;if(f(m)>=0)a=m;else b=m;}return Math.max(0.05,a);},
+  pos:(t,p)=>{const c=Math.cos(p.al*D2R),s=Math.sin(p.al*D2R),E=1-Math.exp(-p.b*t),vl=p.g/p.b;
+    return [p.x0+p.v0*c/p.b*E, p.h+(p.v0*s+vl)/p.b*E-vl*t];},
+  tex:p=>[
+    ['Equazione del moto',String.raw`\vec a=\vec g-b\,\vec v\qquad (b=\text{coeff. di attrito}/m)`],
+    ['Velocità',String.raw`v_x=v_0\cos\alpha\;e^{-bt}\qquad v_y=\Big(v_0\sin\alpha+\dfrac gb\Big)e^{-bt}-\dfrac gb`],
+    ['Legge oraria',String.raw`x=x_0+\dfrac{v_0\cos\alpha}{b}\big(1-e^{-bt}\big)\qquad y=h+\dfrac1b\Big(v_0\sin\alpha+\dfrac gb\Big)\big(1-e^{-bt}\big)-\dfrac gb\,t`],
+    ['Velocità limite',String.raw`\vec v_\infty=-\dfrac gb\,\hat\jmath`],
+    ['Asintoto verticale',String.raw`x_\infty=x_0+\dfrac{v_0\cos\alpha}{b}`],
+    ['Limite b → 0',String.raw`\text{si ritrova il moto parabolico}`]],
+  info:p=>{const tv=MOTIONS[3].tMax(p);const [xe]=MOTIONS[3].pos(tv,p);const c=Math.cos(p.al*D2R);
+    return [String.raw`v_\infty=g/b=${F(p.g/p.b)}${U('m/s')}`,String.raw`x_\infty=${F(p.x0+p.v0*c/p.b)}${U('m')}`,
+      String.raw`t_v=${F(tv)}${U('s')}\qquad G=${F(xe-p.x0)}${U('m')}\;\;(\text{senza attrito: }${F(p.v0*p.v0*Math.sin(2*p.al*D2R)/p.g)}${U('m')}\text{ per }h=0)`];},
+  draw:(ctx,V,p)=>{const xi=p.x0+p.v0*Math.cos(p.al*D2R)/p.b;V.dline(xi,-1e4,xi,1e4,'rgba(255,209,102,.5)');}
+},
+{ id:'mcu', group:'Moti circolari', name:'Circolare uniforme',
+  desc:'Moto su una circonferenza con velocità angolare costante. Il modulo della velocità è costante ma la direzione cambia: l\'accelerazione è centripeta.',
+  params:[P_('R','R',0.5,10,0.1,5,'m'),P_('w','ω',-5,5,0.05,1,'rad/s'),P_('th0','θ₀',-180,180,1,0,'°')],
+  periodic:true, tMax:p=>Math.abs(p.w)>1e-6?TAU/Math.abs(p.w):10,
+  pos:(t,p)=>{const th=p.th0*D2R+p.w*t;return [p.R*Math.cos(th),p.R*Math.sin(th)];},
+  tex:p=>[
+    ['Legge oraria angolare',String.raw`\theta(t)=\theta_0+\omega\,t`],
+    ['Componenti',String.raw`x(t)=R\cos\theta(t)\qquad y(t)=R\sin\theta(t)`],
+    ['Velocità',String.raw`\vec v=\omega R\,(-\sin\theta\,\hat\imath+\cos\theta\,\hat\jmath)\qquad v=|\omega|R`],
+    ['Accelerazione centripeta',String.raw`\vec a=-\omega^2\,\vec r\qquad a_n=\omega^2R=\dfrac{v^2}{R},\;\;a_t=0`],
+    ['Periodo e frequenza',String.raw`T=\dfrac{2\pi}{|\omega|}\qquad f=\dfrac1T`],
+    ['Traiettoria',String.raw`x^2+y^2=R^2`]],
+  info:p=>{const w=Math.abs(p.w);return [String.raw`T=${F(w?TAU/w:Infinity)}${U('s')}\qquad f=${F(w/TAU,3)}${U('Hz')}`,
+    String.raw`v=${F(w*p.R)}${U('m/s')}\qquad a_n=${F(w*w*p.R)}${U('m/s^2')}`];},
+  draw:(ctx,V,p)=>{V.dot(0,0,3,'#aab')}
+},
+{ id:'mcua', group:'Moti circolari', name:'Circolare uniformemente accelerato',
+  desc:'Moto circolare con accelerazione angolare costante: compaiono sia l\'accelerazione tangenziale (costante) sia quella centripeta (crescente con ω²).',
+  params:[P_('R','R',0.5,10,0.1,5,'m'),P_('w0','ω₀',-5,5,0.05,0.2,'rad/s'),P_('al','α',-2,2,0.01,0.25,'rad/s²'),P_('th0','θ₀',-180,180,1,0,'°')],
+  tMax:p=>8,
+  pos:(t,p)=>{const th=p.th0*D2R+p.w0*t+0.5*p.al*t*t;return [p.R*Math.cos(th),p.R*Math.sin(th)];},
+  tex:p=>[
+    ['Legge oraria angolare',String.raw`\theta(t)=\theta_0+\omega_0t+\tfrac12\alpha t^2\qquad \omega(t)=\omega_0+\alpha t`],
+    ['Componenti',String.raw`x=R\cos\theta(t)\qquad y=R\sin\theta(t)`],
+    ['Velocità',String.raw`v(t)=\omega(t)\,R\qquad \vec v=\omega R\,\hat u_\theta`],
+    ['Accelerazione',String.raw`a_t=\alpha R\qquad a_n=\omega^2R\qquad \vec a=\alpha R\,\hat u_\theta-\omega^2R\,\hat u_r`],
+    ['Modulo',String.raw`|\vec a|=R\sqrt{\alpha^2+\omega^4}`],
+    ['Relazione senza il tempo',String.raw`\omega^2=\omega_0^2+2\alpha(\theta-\theta_0)`]],
+  info:p=>[String.raw`a_t=\alpha R=${F(p.al*p.R)}${U('m/s^2')}\;\;(\text{costante})`, String.raw`\omega(t_{cur})=${F(p.w0+p.al*cur.t)}${U('rad/s')}`],
+  draw:(ctx,V,p)=>{V.dot(0,0,3,'#aab')}
+},
+{ id:'arm', group:'Moti oscillatori', name:'Armonico semplice',
+  desc:'Oscillazione sinusoidale lungo un segmento: l\'accelerazione è sempre proporzionale e opposta allo spostamento dal centro (a = −ω²s).',
+  params:[P_('A','A',0.5,10,0.1,6,'m'),P_('w','ω',0.1,6,0.05,1.5,'rad/s'),P_('ph','φ',-180,180,1,0,'°'),P_('th','θ',-90,90,1,0,'°')],
+  periodic:true, tMax:p=>TAU/p.w,
+  pos:(t,p)=>{const s=p.A*Math.cos(p.w*t+p.ph*D2R);return [s*Math.cos(p.th*D2R),s*Math.sin(p.th*D2R)];},
+  tex:p=>[
+    ['Legge oraria',String.raw`s(t)=A\cos(\omega t+\varphi)\qquad \vec r=s(t)\,(\cos\theta,\sin\theta)`],
+    ['Velocità',String.raw`v(t)=-A\omega\sin(\omega t+\varphi)`],
+    ['Accelerazione',String.raw`a(t)=-A\omega^2\cos(\omega t+\varphi)=-\omega^2 s(t)`],
+    ['Equazione differenziale',String.raw`\ddot s+\omega^2 s=0`],
+    ['Valori massimi',String.raw`v_{max}=A\omega\;(\text{al centro})\qquad a_{max}=A\omega^2\;(\text{agli estremi})`],
+    ['Relazione velocità–posizione',String.raw`v^2=\omega^2\,(A^2-s^2)`],
+    ['Periodo',String.raw`T=\dfrac{2\pi}{\omega}`]],
+  info:p=>[String.raw`T=${F(TAU/p.w)}${U('s')}\qquad f=${F(p.w/TAU,3)}${U('Hz')}`,String.raw`v_{max}=${F(p.A*p.w)}${U('m/s')}\qquad a_{max}=${F(p.A*p.w*p.w)}${U('m/s^2')}`]
+},
+{ id:'ell', group:'Moti oscillatori', name:'Ellittico (armonico 2D)',
+  desc:'Composizione di due moti armonici perpendicolari con la stessa pulsazione e sfasati di 90°. L\'accelerazione è centrale ed elastica: a = −ω² r.',
+  params:[P_('A','A',0.5,10,0.1,7,'m'),P_('B','B',0.5,10,0.1,3.5,'m'),P_('w','ω',0.1,5,0.05,1,'rad/s')],
+  periodic:true, tMax:p=>TAU/p.w,
+  pos:(t,p)=>[p.A*Math.cos(p.w*t),p.B*Math.sin(p.w*t)],
+  tex:p=>[
+    ['Legge oraria',String.raw`x(t)=A\cos\omega t\qquad y(t)=B\sin\omega t`],
+    ['Velocità',String.raw`\vec v=\omega\,(-A\sin\omega t\,\hat\imath+B\cos\omega t\,\hat\jmath)`],
+    ['Accelerazione (centrale)',String.raw`\vec a=-\omega^2\,\vec r`],
+    ['Traiettoria',String.raw`\dfrac{x^2}{A^2}+\dfrac{y^2}{B^2}=1`],
+    ['Velocità areolare costante',String.raw`\dfrac{dA}{dt}=\tfrac12|\vec r\times\vec v|=\tfrac12AB\,\omega`]],
+  info:p=>[String.raw`T=${F(TAU/p.w)}${U('s')}`,String.raw`v_{max}=${F(Math.max(p.A,p.B)*p.w)}\quad v_{min}=${F(Math.min(p.A,p.B)*p.w)}${U('m/s')}`,
+    String.raw`\rho_{vertici\;x}=\dfrac{B^2}{A}=${F(p.B*p.B/p.A)}${U('m')}\quad\rho_{vertici\;y}=\dfrac{A^2}{B}=${F(p.A*p.A/p.B)}${U('m')}`],
+  draw:(ctx,V,p)=>{V.dot(0,0,3,'#aab')}
+},
+{ id:'liss', group:'Moti oscillatori', name:'Figure di Lissajous',
+  desc:'Composizione di due moti armonici perpendicolari con pulsazioni in rapporto razionale nₓ : n_y. Ogni componente dell\'accelerazione è elastica.',
+  params:[P_('A','A',0.5,10,0.1,6,'m'),P_('B','B',0.5,10,0.1,5,'m'),P_('nx','nₓ',1,8,1,3,''),P_('ny','n_y',1,8,1,2,''),P_('w','ω',0.05,2,0.01,0.4,'rad/s'),P_('ph','φ',-180,180,1,90,'°')],
+  periodic:true, tMax:p=>TAU/p.w,
+  pos:(t,p)=>[p.A*Math.sin(p.nx*p.w*t+p.ph*D2R),p.B*Math.sin(p.ny*p.w*t)],
+  tex:p=>[
+    ['Legge oraria',String.raw`x=A\sin(n_x\omega t+\varphi)\qquad y=B\sin(n_y\omega t)`],
+    ['Velocità',String.raw`v_x=n_x\omega A\cos(n_x\omega t+\varphi)\qquad v_y=n_y\omega B\cos(n_y\omega t)`],
+    ['Accelerazione',String.raw`a_x=-(n_x\omega)^2\,x\qquad a_y=-(n_y\omega)^2\,y`],
+    ['Periodo della figura',String.raw`T=\dfrac{2\pi}{\omega}\quad(n_x,n_y\text{ interi})`]],
+  info:p=>[String.raw`n_x:n_y=${p.nx}:${p.ny}\qquad T=${F(TAU/p.w)}${U('s')}`]
+},
+{ id:'cic', group:'Moti curvilinei notevoli', name:'Cicloide (ruota che rotola)',
+  desc:'Traiettoria di un punto del bordo di una ruota che rotola senza strisciare. Nel punto di contatto la velocità è nulla; l\'accelerazione ha modulo costante ed è diretta verso il centro della ruota.',
+  params:[P_('R','R',0.5,5,0.1,1.6,'m'),P_('w','ω',0.2,4,0.05,1,'rad/s'),P_('x0','x₀',-15,5,0.1,-10,'m')],
+  tMax:p=>2*TAU/p.w,
+  pos:(t,p)=>{const f=p.w*t;return [p.x0+p.R*(f-Math.sin(f)),p.R*(1-Math.cos(f))];},
+  tex:p=>[
+    ['Legge oraria',String.raw`x=x_0+R(\omega t-\sin\omega t)\qquad y=R(1-\cos\omega t)`],
+    ['Velocità',String.raw`v_x=R\omega(1-\cos\omega t)\qquad v_y=R\omega\sin\omega t`],
+    ['Modulo della velocità',String.raw`v=2R\omega\,\left|\sin\tfrac{\omega t}{2}\right|\qquad v_{max}=2R\omega`],
+    ['Accelerazione',String.raw`\vec a=R\omega^2(\sin\omega t\,\hat\imath+\cos\omega t\,\hat\jmath)\qquad |\vec a|=R\omega^2`],
+    ['Rotolamento puro',String.raw`v_C=\omega R\qquad \vec v_P=\vec v_C+\vec\omega\times\overrightarrow{CP}`],
+    ['Raggio di curvatura',String.raw`\rho=4R\left|\sin\tfrac{\omega t}{2}\right|`]],
+  info:p=>[String.raw`v_C=${F(p.R*p.w)}${U('m/s')}\qquad v_{max}=${F(2*p.R*p.w)}${U('m/s')}`,String.raw`|\vec a|=${F(p.R*p.w*p.w)}${U('m/s^2')}`,String.raw`\text{arco: }\;\ell=8R=${F(8*p.R)}${U('m')}`],
+  draw:(ctx,V,p)=>{const cx=p.x0+p.R*p.w*cur.t;V.circle(cx,p.R,p.R,'rgba(200,210,235,.55)');V.dot(cx,p.R,3,'#ccd');V.line(cx,p.R,cur.x,cur.y,'rgba(200,210,235,.55)');V.line(-1e4,0,1e4,0,'rgba(200,210,235,.35)');}
+},
+{ id:'spir', group:'Moti curvilinei notevoli', name:'Spirale di Archimede',
+  desc:'Il punto ruota con velocità angolare costante mentre si allontana dal centro con velocità radiale costante: esempio ideale per le componenti polari (radiale e trasversa, accelerazione di Coriolis 2ṙθ̇).',
+  params:[P_('r0','r₀',0,5,0.1,0.3,'m'),P_('k','k',0,3,0.05,0.6,'m/s'),P_('w','ω',-3,3,0.05,1.2,'rad/s')],
+  tMax:p=>12,
+  pos:(t,p)=>{const r=p.r0+p.k*t;return [r*Math.cos(p.w*t),r*Math.sin(p.w*t)];},
+  tex:p=>[
+    ['Legge oraria polare',String.raw`r(t)=r_0+k\,t\qquad \theta(t)=\omega\,t`],
+    ['Velocità (polari)',String.raw`v_r=\dot r=k\qquad v_\theta=r\dot\theta=r\,\omega`],
+    ['Accelerazione (polari)',String.raw`a_r=\ddot r-r\dot\theta^2=-r\omega^2\qquad a_\theta=r\ddot\theta+2\dot r\dot\theta=2k\omega`],
+    ['Moduli',String.raw`v=\sqrt{k^2+r^2\omega^2}\qquad a=\omega\sqrt{r^2\omega^2+4k^2}`],
+    ['Traiettoria',String.raw`r=r_0+\dfrac{k}{\omega}\,\theta`]],
+  info:p=>[String.raw`a_\theta=2k\omega=${F(2*p.k*p.w)}${U('m/s^2')}\;\;(\text{termine di Coriolis, costante})`,String.raw`\text{passo della spirale: }2\pi k/\omega=${F(Math.abs(p.w)>1e-6?TAU*p.k/Math.abs(p.w):Infinity)}${U('m')}`],
+  draw:(ctx,V,p)=>{V.dot(0,0,3,'#aab')}
+},
+{ id:'gen', group:'Moto generale', name:'Moto generale: x(t), y(t) personalizzate',
+  desc:'Inserisci le equazioni parametriche del moto. Velocità e accelerazione sono calcolate per derivazione numerica, come pure le componenti intrinseche e polari e il raggio di curvatura.',
+  params:[], custom:true,
+  tMax:p=>customT,
+  pos:(t,p)=>{const x=customX(t),y=customY(t);return [x,y];},
+  tex:p=>[
+    ['Legge oraria','CODE:x(t) = '+$('#ex').value+'\ny(t) = '+$('#ey').value],
+    ['Velocità',String.raw`\vec v(t)=\dot x(t)\,\hat\imath+\dot y(t)\,\hat\jmath`],
+    ['Accelerazione',String.raw`\vec a(t)=\ddot x(t)\,\hat\imath+\ddot y(t)\,\hat\jmath`],
+    ['Derivazione numerica (differenze centrali)',String.raw`\dot x\approx\dfrac{x(t+h)-x(t-h)}{2h}\qquad \ddot x\approx\dfrac{x(t+h)-2x(t)+x(t-h)}{h^2}`]],
+  info:p=>[String.raw`\text{intervallo: }0\le t\le ${F(customT)}${U('s')}`]
+}
+];
+const EXAMPLES = [
+  ['Lemniscata (otto)','6*cos(t)/(1+sin(t)^2)','6*sin(t)*cos(t)/(1+sin(t)^2)',6.2832],
+  ['Cardioide','2*(2*cos(t)-cos(2*t))','2*(2*sin(t)-sin(2*t))',6.2832],
+  ['Rosa a 3 petali','7*cos(3*t)*cos(t)','7*cos(3*t)*sin(t)',3.1416],
+  ['Epicicloide','1.6*(5*cos(t)-cos(5*t))','1.6*(5*sin(t)-sin(5*t))',6.2832],
+  ['Ipocicloide (astroide)','7*cos(t)^3','7*sin(t)^3',6.2832],
+  ['Spirale logaritmica','0.4*exp(0.15*t)*cos(t)','0.4*exp(0.15*t)*sin(t)',18],
+  ['Oscillatore smorzato 2D','7*exp(-0.12*t)*cos(2*t)','7*exp(-0.12*t)*sin(3*t)',25],
+  ['Trocoide allungata','2*t-3*sin(t)-10','2-3*cos(t)',12.566],
+  ['Moto con accelerazione variabile','t^3/6-2*t','4*sin(t)',6]
+];
+
+/* ======================= COMPILATORE ESPRESSIONI ======================= */
+const ALLOWED = ['t','pi','e','sin','cos','tan','asin','acos','atan','atan2','sinh','cosh','tanh','exp','ln','log','log10','sqrt','cbrt','abs','sign','pow','min','max','floor','ceil','round'];
+function compileExpr(s){
+  const src = s.trim().replace(/\^/g,'**');
+  if(!src) throw new Error('espressione vuota');
+  if(/[^0-9a-zA-Z_+\-*/().,\s]/.test(src)) throw new Error('carattere non ammesso');
+  for(const id of (src.match(/[a-zA-Z_]\w*/g)||[])) if(!ALLOWED.includes(id)) throw new Error('identificatore sconosciuto: '+id);
+  const f = new Function('t',`const {sin,cos,tan,asin,acos,atan,atan2,sinh,cosh,tanh,exp,log10,sqrt,cbrt,abs,sign,pow,min,max,floor,ceil,round}=Math;const pi=Math.PI,e=Math.E,ln=Math.log,log=Math.log;return (${src});`);
+  const v = f(0.37); if(typeof v!=='number') throw new Error('risultato non numerico');
+  return f;
+}
+let customX = compileExpr($('#ex').value), customY = compileExpr($('#ey').value), customT = +$('#etmax').value;
+
+/* ======================= STATO ======================= */
+let M = MOTIONS[0], P = {}, tMax = 1, t = 0, playing = true, speed = 1;
+let traj = [], samples = [], cur = {t:0,x:0,y:0};
+let view = {cx:0, cy:0, s:40}, kvAuto = 1, kaAuto = 1, kvMul = 1, kaMul = 1;
+const show = {};
+const TOGGLES = [
+  ['traj','Traiettoria completa',true,COL.traj],['trail','Tratto già percorso',true,'#e6ecf8'],['strobe','Posizioni a intervalli Δt uguali',false,'#e6ecf8'],
+  ['r','Vettore posizione r',true,COL.r],['rc','Componenti x, y di r',false,COL.rc],
+  ['v','Vettore velocità v',true,COL.v],['vc','Componenti cartesiane vₓ, v_y',false,COL.vc],
+  ['a','Vettore accelerazione a',true,COL.a],['ac','Componenti cartesiane aₓ, a_y',false,COL.ac],
+  ['ai','Componenti intrinseche aₜ, aₙ',true,COL.at],['vp','Componenti polari v_r, v_θ',false,COL.pr],['ap','Componenti polari a_r, a_θ',false,COL.pt],
+  ['ver','Versori ûₜ, ûₙ (terna intrinseca)',false,'#ffffff'],['osc','Cerchio osculatore (raggio ρ)',false,COL.osc],
+  ['lab','Etichette',true,'#8b97b0'],['fit','Adatta vista al variare dei parametri',true,'#8b97b0']
+];
+
+/* stato cinematico completo al tempo t (derivate numeriche centrali) */
+function S(tt){
+  const f = u => M.pos(u,P), h = 1e-4, h2 = 1e-3;
+  const [x,y] = f(tt), [x1,y1] = f(tt+h), [x0,y0] = f(tt-h);
+  const vx = (x1-x0)/(2*h), vy = (y1-y0)/(2*h);
+  const [xa,ya] = f(tt+h2), [xb,yb] = f(tt-h2);
+  const ax = (xa-2*x+xb)/(h2*h2), ay = (ya-2*y+yb)/(h2*h2);
+  const v = Math.hypot(vx,vy), a = Math.hypot(ax,ay), r = Math.hypot(x,y), cross = vx*ay-vy*ax;
+  const o = {t:tt,x,y,vx,vy,ax,ay,v,a,r,th:Math.atan2(y,x),utx:NaN,uty:NaN,unx:NaN,uny:NaN,at:NaN,an:NaN,rho:Infinity,urx:NaN,ury:NaN,vr:NaN,vth:NaN,ar:NaN,ath:NaN};
+  if(v>1e-7){
+    o.utx = vx/v; o.uty = vy/v; o.at = (vx*ax+vy*ay)/v; o.an = Math.abs(cross)/v;
+    if(o.an>1e-6){ const sg = cross>=0?1:-1; o.unx = -o.uty*sg; o.uny = o.utx*sg; o.rho = v*v/o.an; } else o.an = 0;
+  } else if(a>1e-9){ o.at = a; o.an = 0; o.utx = ax/a; o.uty = ay/a; }
+  if(r>1e-7){ o.urx = x/r; o.ury = y/r; const tx=-o.ury, ty=o.urx; o.vr = vx*o.urx+vy*o.ury; o.vth = vx*tx+vy*ty; o.ar = ax*o.urx+ay*o.ury; o.ath = ax*tx+ay*ty; }
+  return o;
+}
+
+/* ======================= UI SETUP ======================= */
+(function buildUI(){
+  const sel = $('#motion'); let g = null, og = null;
+  MOTIONS.forEach((m,i) => { if(m.group!==g){ g=m.group; og=document.createElement('optgroup'); og.label=g; sel.appendChild(og);} const o=document.createElement('option'); o.value=i; o.textContent=m.name; og.appendChild(o); });
+  sel.onchange = () => selectMotion(+sel.value);
+  const tg = $('#toggles');
+  TOGGLES.forEach(([k,l,d,c]) => { show[k]=d; const lb=document.createElement('label'); lb.className='tg';
+    lb.innerHTML=`<input type="checkbox" ${d?'checked':''}><i style="background:${c}"></i>${l}`; lb.querySelector('input').onchange=e=>{show[k]=e.target.checked; updateLegend(); if(k==='fit'&&show.fit) fitView();}; tg.appendChild(lb); });
+  const ex = $('#examples'); EXAMPLES.forEach((e,i)=>{const o=document.createElement('option');o.value=i;o.textContent=e[0];ex.appendChild(o);});
+  ex.onchange = () => { const e=EXAMPLES[+ex.value]; if(!e) return; $('#ex').value=e[1]; $('#ey').value=e[2]; $('#etmax').value=e[3]; applyCustom(); };
+  $('#eapply').onclick = applyCustom;
+  ['#ex','#ey','#etmax'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')applyCustom();}));
+  $('#sv').oninput = e => { kvMul = 10**(+e.target.value); $('#svv').textContent='×'+kvMul.toFixed(2); };
+  $('#sa').oninput = e => { kaMul = 10**(+e.target.value); $('#sav').textContent='×'+kaMul.toFixed(2); };
+  $('#play').onclick = () => setPlaying(!playing);
+  $('#reset').onclick = () => { t=0; };
+  $('#stepf').onclick = () => { setPlaying(false); t=Math.min(tMax,t+tMax/200); };
+  $('#stepb').onclick = () => { setPlaying(false); t=Math.max(0,t-tMax/200); };
+  $('#speed').onchange = e => speed = +e.target.value;
+  $('#tslider').oninput = e => { setPlaying(false); t = (+e.target.value)/1000*tMax; };
+  $('#fitBtn').onclick = fitView;
+  $('#chartSel').onchange = () => {};
+  $('#tabV').onclick = () => { $('#tabV').classList.add('on'); $('#tabF').classList.remove('on'); $('#paneV').hidden=false; $('#paneF').hidden=true; };
+  $('#tabF').onclick = () => { $('#tabF').classList.add('on'); $('#tabV').classList.remove('on'); $('#paneV').hidden=true; $('#paneF').hidden=false; renderFormulas(); };
+  document.addEventListener('keydown', e => { if(e.code==='Space' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){ e.preventDefault(); setPlaying(!playing);} });
+})();
+
+function setPlaying(p){ playing=p; $('#play').textContent = p ? '⏸ Pausa' : '▶ Avvia'; }
+
+function applyCustom(){
+  try{
+    const fx = compileExpr($('#ex').value), fy = compileExpr($('#ey').value), T = +$('#etmax').value;
+    if(!(T>0)) throw new Error('t_max deve essere positivo');
+    customX = fx; customY = fy; customT = T; $('#eerr').textContent='';
+    t = 0; paramsChanged(true);
+  }catch(err){ $('#eerr').textContent = 'Errore: '+err.message; }
+}
+
+function selectMotion(i){
+  M = MOTIONS[i]; P = {};
+  $('#desc').textContent = M.desc; $('#custom').hidden = !M.custom;
+  const box = $('#params'); box.innerHTML = '';
+  if(!M.params.length) box.innerHTML = '<div class="desc">Nessun parametro: modifica le equazioni sopra.</div>';
+  M.params.forEach(p => {
+    P[p.k] = p.v;
+    const row = document.createElement('div'); row.className='prm';
+    row.innerHTML = `<label>${p.label}</label><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.v}"><input type="number" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.v}"><span class="u">${p.unit}</span>`;
+    const [rg,nb] = row.querySelectorAll('input');
+    rg.oninput = () => { nb.value = rg.value; P[p.k] = +rg.value; paramsChanged(); };
+    nb.onchange = () => { let v = +nb.value; if(!isFinite(v)) v=p.v; P[p.k]=v; rg.value=v; paramsChanged(); };
+    box.appendChild(row);
+  });
+  t = 0; paramsChanged(true);
+}
+
+function paramsChanged(forceFit){
+  tMax = M.tMax(P); if(!(tMax>0)||!isFinite(tMax)) tMax = 10;
+  if(t>tMax) t = M.periodic ? t%tMax : tMax;
+  const N = 1200; traj = [];
+  for(let i=0;i<=N;i++){ const [x,y] = M.pos(i/N*tMax,P); traj.push([x,y]); }
+  samples = []; for(let i=0;i<=300;i++) samples.push(S(i/300*tMax));
+  const b = bounds(), span = Math.max(b.x1-b.x0, b.y1-b.y0, 1);
+  const vmax = Math.max(...samples.map(s=>s.v).filter(isFinite), 1e-9), amax = Math.max(...samples.map(s=>s.a).filter(isFinite), 1e-9);
+  kvAuto = 0.22*span/vmax; kaAuto = 0.18*span/amax;
+  if(forceFit || show.fit) fitView();
+  renderFormulas();
+}
+
+function bounds(){
+  let x0=0,x1=0,y0=0,y1=0; // include sempre l'origine
+  for(const [x,y] of traj){ if(!isFinite(x)||!isFinite(y)) continue; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  return {x0,x1,y0,y1};
+}
+
+/* ======================= CANVAS PRINCIPALE ======================= */
+const cv = $('#cv'), ctx = cv.getContext('2d'); let W=0, H=0, DPR=1;
+const ch = $('#chart'), cctx = ch.getContext('2d'); let CW=0, CH=0;
+function resize(){
+  DPR = window.devicePixelRatio||1;
+  const r = cv.getBoundingClientRect(); W=r.width; H=r.height; cv.width=W*DPR; cv.height=H*DPR;
+  const q = ch.getBoundingClientRect(); CW=q.width; CH=q.height; ch.width=CW*DPR; ch.height=CH*DPR;
+}
+new ResizeObserver(()=>{ const first = !W; resize(); if(first) fitView(); }).observe($('#stage'));
+new ResizeObserver(resize).observe($('#chartbox'));
+
+function fitView(){
+  if(!W) return; const b = bounds();
+  const dx = Math.max(b.x1-b.x0, 2), dy = Math.max(b.y1-b.y0, 2);
+  view.s = Math.min(W/(dx*1.3), H/(dy*1.3)); view.cx = (b.x0+b.x1)/2; view.cy = (b.y0+b.y1)/2;
+}
+const X = x => W/2+(x-view.cx)*view.s, Y = y => H/2-(y-view.cy)*view.s;
+
+/* helper di disegno in coordinate mondo */
+const V = {
+  line(x1,y1,x2,y2,c,w=1.2,dash){ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.setLineDash(dash||[]); ctx.beginPath(); ctx.moveTo(X(x1),Y(y1)); ctx.lineTo(X(x2),Y(y2)); ctx.stroke(); ctx.setLineDash([]); },
+  dline(x1,y1,x2,y2,c){ this.line(x1,y1,x2,y2,c,1,[5,4]); },
+  dot(x,y,r,c){ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(X(x),Y(y),r,0,TAU); ctx.fill(); },
+  circle(x,y,R,c,dash){ ctx.strokeStyle=c; ctx.lineWidth=1.2; ctx.setLineDash(dash||[]); ctx.beginPath(); ctx.arc(X(x),Y(y),R*view.s,0,TAU); ctx.stroke(); ctx.setLineDash([]); },
+  text(s,x,y,c,dx=0,dy=0){ if(!show.lab) return; ctx.fillStyle=c; ctx.font='italic 600 14px "Cambria Math",Cambria,serif'; ctx.fillText(s,X(x)+dx,Y(y)+dy); },
+  /* freccia dal punto (x,y) di componenti (vx,vy) già scalate */
+  arrow(x,y,vx,vy,c,w=2.4,label,dash){
+    const sx=X(x), sy=Y(y), ex=X(x+vx), ey=Y(y+vy), L=Math.hypot(ex-sx,ey-sy);
+    if(!isFinite(L) || L<1.5) return;
+    const ux=(ex-sx)/L, uy=(ey-sy)/L, hl=Math.min(11, L*0.45), hw=hl*0.45;
+    ctx.strokeStyle=c; ctx.fillStyle=c; ctx.lineWidth=w; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex-ux*hl*0.8,ey-uy*hl*0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ex-ux*hl-uy*hw,ey-uy*hl+ux*hw); ctx.lineTo(ex-ux*hl+uy*hw,ey-uy*hl-ux*hw); ctx.closePath(); ctx.fill();
+    if(label && show.lab){ ctx.font='italic 600 15px "Cambria Math",Cambria,serif'; const tw=ctx.measureText(label).width;
+      const lx = ex+ux*10-tw/2, ly = ey+uy*12+5; ctx.fillStyle='rgba(15,20,32,.7)'; ctx.fillRect(lx-2,ly-13,tw+4,17); ctx.fillStyle=c; ctx.fillText(label,lx,ly); }
+  }
+};
+
+function niceStep(raw){ const p=10**Math.floor(Math.log10(raw)), m=raw/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; }
+
+function drawGrid(){
+  const step = niceStep(85/view.s), x0 = view.cx-W/2/view.s, x1 = view.cx+W/2/view.s, y0 = view.cy-H/2/view.s, y1 = view.cy+H/2/view.s;
+  ctx.lineWidth=1;
+  const minor = step/5;
+  ctx.strokeStyle='#161f30';
+  if(minor*view.s>7){ ctx.beginPath();
+    for(let x=Math.ceil(x0/minor)*minor;x<=x1;x+=minor){ctx.moveTo(X(x),0);ctx.lineTo(X(x),H);}
+    for(let y=Math.ceil(y0/minor)*minor;y<=y1;y+=minor){ctx.moveTo(0,Y(y));ctx.lineTo(W,Y(y));} ctx.stroke(); }
+  ctx.strokeStyle='#223049'; ctx.beginPath();
+  for(let x=Math.ceil(x0/step)*step;x<=x1;x+=step){ctx.moveTo(X(x),0);ctx.lineTo(X(x),H);}
+  for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step){ctx.moveTo(0,Y(y));ctx.lineTo(W,Y(y));} ctx.stroke();
+  // assi
+  const ax = Math.min(Math.max(Y(0),0),H), ay = Math.min(Math.max(X(0),0),W);
+  ctx.strokeStyle='#7d8aa8'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(0,ax); ctx.lineTo(W,ax); ctx.moveTo(ay,0); ctx.lineTo(ay,H); ctx.stroke();
+  ctx.fillStyle='#7d8aa8'; ctx.beginPath(); ctx.moveTo(W,ax); ctx.lineTo(W-10,ax-5); ctx.lineTo(W-10,ax+5); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(ay,0); ctx.lineTo(ay-5,10); ctx.lineTo(ay+5,10); ctx.fill();
+  ctx.font='12px Consolas,monospace'; ctx.fillStyle='#7d8aa8';
+  const dec = Math.max(0,-Math.floor(Math.log10(step)+1e-9));
+  ctx.textAlign='center';
+  for(let x=Math.ceil(x0/step)*step;x<=x1;x+=step){ if(Math.abs(x)<step/2) continue; const sx=X(x); ctx.fillRect(sx-.5,ax-4,1,8); ctx.fillText(x.toFixed(dec),sx,ax<H-20?ax+16:ax-8); }
+  ctx.textAlign='right';
+  for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step){ if(Math.abs(y)<step/2) continue; const sy=Y(y); ctx.fillRect(ay-4,sy-.5,8,1); ctx.fillText(y.toFixed(dec),ay>40?ay-7:ay+40,sy+4); }
+  ctx.textAlign='left'; ctx.font='italic 15px "Cambria Math",Cambria,serif';
+  ctx.fillText('x (m)',W-48,ax-10); ctx.fillText('y (m)',ay+10,16);
+  if(X(0)>=0&&X(0)<=W&&Y(0)>=0&&Y(0)<=H){ ctx.fillText('O',X(0)-16,Y(0)+16); }
+}
+
+function drawScene(){
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle='#0f1420'; ctx.fillRect(0,0,W,H);
+  drawGrid();
+  const s = cur, kv = kvAuto*kvMul, ka = kaAuto*kaMul;
+  // traiettoria
+  const path = (from,to,c,w) => { ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); let pen=false;
+    for(let i=from;i<=to;i++){ const [x,y]=traj[i]; if(!isFinite(x)||!isFinite(y)){pen=false;continue;} if(!pen){ctx.moveTo(X(x),Y(y));pen=true;} else ctx.lineTo(X(x),Y(y)); } ctx.stroke(); };
+  if(show.traj) path(0,traj.length-1,COL.traj,1.5);
+  const idx = Math.min(traj.length-1, Math.floor(s.t/tMax*(traj.length-1)));
+  if(show.trail){ path(0,idx,'#cfd8ea',2.2); ctx.strokeStyle='#cfd8ea'; ctx.beginPath(); ctx.moveTo(X(traj[idx][0]),Y(traj[idx][1])); ctx.lineTo(X(s.x),Y(s.y)); ctx.stroke(); }
+  if(show.strobe){ const n=24, dt=tMax/n; for(let k=0;k<=n && k*dt<=s.t+1e-9;k++){ const [x,y]=M.pos(k*dt,P); V.dot(x,y,3.2,'rgba(230,236,248,.85)'); } }
+  if(M.draw) M.draw(ctx,V,P);
+  // cerchio osculatore
+  if(show.osc && isFinite(s.rho) && s.rho*view.s<2e5){ const cx=s.x+s.rho*s.unx, cy=s.y+s.rho*s.uny;
+    V.circle(cx,cy,s.rho,'rgba(255,209,102,.75)',[6,4]); V.dot(cx,cy,3,COL.osc); V.line(cx,cy,s.x,s.y,'rgba(255,209,102,.6)',1,[3,3]); V.text('C',cx,cy,COL.osc,6,-6); V.text('ρ',(cx+s.x)/2,(cy+s.y)/2,COL.osc,6,-4); }
+  // angolo polare
+  if((show.vp||show.ap) && s.r>1e-6){ const rr=Math.min(1.2*niceStep(85/view.s), s.r*0.5); ctx.strokeStyle='rgba(34,211,197,.7)'; ctx.lineWidth=1.2; ctx.beginPath();
+    ctx.arc(X(0),Y(0),rr*view.s,0,-s.th,s.th>0); ctx.stroke(); V.text('θ',rr*1.25*Math.cos(s.th/2),rr*1.25*Math.sin(s.th/2),COL.pr,-4,5); }
+  // posizione
+  if(show.rc){ V.dline(s.x,s.y,s.x,0,'rgba(140,196,255,.5)'); V.dline(s.x,s.y,0,s.y,'rgba(140,196,255,.5)');
+    V.arrow(0,0,s.x,0,COL.rc,2,'x'); V.arrow(0,0,0,s.y,COL.rc,2,'y'); }
+  if(show.r) V.arrow(0,0,s.x,s.y,COL.r,2.4,'r');
+  // velocità
+  if(show.vc){ V.arrow(s.x,s.y,s.vx*kv,0,COL.vc,1.8,'vₓ',[5,3]); V.arrow(s.x,s.y,0,s.vy*kv,COL.vc,1.8,'v_y',[5,3]);
+    V.dline(s.x+s.vx*kv,s.y,s.x+s.vx*kv,s.y+s.vy*kv,'rgba(143,240,184,.4)'); V.dline(s.x,s.y+s.vy*kv,s.x+s.vx*kv,s.y+s.vy*kv,'rgba(143,240,184,.4)'); }
+  if(show.vp && s.r>1e-7){ const tx=-s.ury, ty=s.urx; V.arrow(s.x,s.y,s.vr*s.urx*kv,s.vr*s.ury*kv,COL.pr,1.8,'v_r',[5,3]); V.arrow(s.x,s.y,s.vth*tx*kv,s.vth*ty*kv,COL.pr,1.8,'v_θ',[5,3]);
+    V.dline(0,0,s.x+s.urx*Math.max(s.r*0.15,1),s.y+s.ury*Math.max(s.r*0.15,1),'rgba(34,211,197,.35)'); }
+  if(show.v) V.arrow(s.x,s.y,s.vx*ka*0+s.vx*kv,s.vy*kv,COL.v,2.6,'v');
+  // accelerazione
+  if(show.ac){ V.arrow(s.x,s.y,s.ax*ka,0,COL.ac,1.8,'aₓ',[5,3]); V.arrow(s.x,s.y,0,s.ay*ka,COL.ac,1.8,'a_y',[5,3]);
+    V.dline(s.x+s.ax*ka,s.y,s.x+s.ax*ka,s.y+s.ay*ka,'rgba(255,154,165,.4)'); V.dline(s.x,s.y+s.ay*ka,s.x+s.ax*ka,s.y+s.ay*ka,'rgba(255,154,165,.4)'); }
+  if(show.ai && isFinite(s.at)){ V.arrow(s.x,s.y,s.at*s.utx*ka,s.at*s.uty*ka,COL.at,2,'aₜ',[6,3]);
+    if(s.an>0 && isFinite(s.unx)) V.arrow(s.x,s.y,s.an*s.unx*ka,s.an*s.uny*ka,COL.an,2,'aₙ',[6,3]);
+    if(s.an>0 && isFinite(s.unx)){ V.dline(s.x+s.at*s.utx*ka,s.y+s.at*s.uty*ka,s.x+s.ax*ka,s.y+s.ay*ka,'rgba(255,179,71,.35)'); V.dline(s.x+s.an*s.unx*ka,s.y+s.an*s.uny*ka,s.x+s.ax*ka,s.y+s.ay*ka,'rgba(199,125,255,.35)'); } }
+  if(show.ap && s.r>1e-7){ const tx=-s.ury, ty=s.urx; V.arrow(s.x,s.y,s.ar*s.urx*ka,s.ar*s.ury*ka,COL.pt,1.8,'a_r',[4,3]); V.arrow(s.x,s.y,s.ath*tx*ka,s.ath*ty*ka,COL.pt,1.8,'a_θ',[4,3]); }
+  if(show.a) V.arrow(s.x,s.y,s.ax*ka,s.ay*ka,COL.a,2.6,'a');
+  // versori
+  if(show.ver && isFinite(s.utx)){ const L=60/view.s; V.arrow(s.x,s.y,s.utx*L,s.uty*L,'#ffffff',1.6,'ûₜ');
+    if(isFinite(s.unx)) V.arrow(s.x,s.y,s.unx*L,s.uny*L,'#ffffff',1.6,'ûₙ'); }
+  // punto
+  ctx.fillStyle='#fff'; ctx.strokeStyle='#0f1420'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(X(s.x),Y(s.y),6,0,TAU); ctx.fill(); ctx.stroke();
+  V.text('P',s.x,s.y,'#ffffff',-16,-8);
+}
+
+function updateLegend(){
+  const items = [['r','r  posizione',COL.r],['v','v  velocità',COL.v],['a','a  accelerazione',COL.a],['ai','aₜ  acc. tangenziale',COL.at],['ai','aₙ  acc. normale (centripeta)',COL.an],
+    ['vp','v_r, v_θ  comp. polari di v',COL.pr],['ap','a_r, a_θ  comp. polari di a',COL.pt],['osc','cerchio osculatore',COL.osc]];
+  $('#legend').innerHTML = items.filter(i=>show[i[0]]).map(i=>`<div><b style="background:${i[2]}"></b><i>${i[1]}</i></div>`).join('') || '<div style="color:var(--mut)">nessun vettore</div>';
+}
+
+/* ======================= GRAFICO ORARIO ======================= */
+const CHARTS = {
+  pos:[['x','x',COL.rc],['y','y','#ffd166'],['|r|','r',COL.r]],
+  vel:[['vₓ','vx',COL.vc],['v_y','vy','#ffd166'],['|v|','v',COL.v]],
+  acc:[['aₓ','ax',COL.ac],['a_y','ay','#ffd166'],['|a|','a',COL.a]],
+  intr:[['aₜ','at',COL.at],['aₙ','an',COL.an],['|a|','a',COL.a]],
+  polv:[['v_r','vr',COL.pr],['v_θ','vth',COL.pt],['|v|','v',COL.v]],
+  pola:[['a_r','ar',COL.pr],['a_θ','ath',COL.pt],['|a|','a',COL.a]],
+  ang:[['r (m)','r',COL.r],['θ (rad)','th','#ffd166']]
+};
+const UNITS = {pos:'m',vel:'m/s',acc:'m/s²',intr:'m/s²',polv:'m/s',pola:'m/s²',ang:''};
+function drawChart(){
+  const c = cctx; c.setTransform(DPR,0,0,DPR,0,0); c.fillStyle='#161d2c'; c.fillRect(0,0,CW,CH);
+  const key = $('#chartSel').value, ser = CHARTS[key];
+  $('#chartLeg').innerHTML = ser.map(s=>`<span style="color:${s[2]};margin-right:10px">■ <i>${s[0]}</i></span>`).join('') + `<span style="color:var(--mut)">[${UNITS[key]}]</span>`;
+  let lo=Infinity, hi=-Infinity;
+  for(const s of samples) for(const q of ser){ const v=s[q[1]]; if(isFinite(v)){ if(v<lo)lo=v; if(v>hi)hi=v; } }
+  if(!isFinite(lo)){lo=-1;hi=1;} if(hi-lo<1e-6){ hi+=1; lo-=1; }
+  const pad=(hi-lo)*0.08; lo-=pad; hi+=pad;
+  const L=52, R=12, T=8, B=22, w=CW-L-R, h=CH-T-B;
+  const px = tt => L+tt/tMax*w, py = v => T+(hi-v)/(hi-lo)*h;
+  c.font='11px Consolas,monospace'; c.strokeStyle='#2a3550'; c.fillStyle='#8b97b0'; c.lineWidth=1;
+  const sy = niceStep((hi-lo)/4); c.textAlign='right';
+  for(let v=Math.ceil(lo/sy)*sy; v<=hi; v+=sy){ c.beginPath(); c.moveTo(L,py(v)); c.lineTo(L+w,py(v)); c.stroke(); c.fillText(fmt(v,Math.max(0,-Math.floor(Math.log10(sy)))),L-5,py(v)+4); }
+  const sx = niceStep(tMax/8); c.textAlign='center';
+  for(let v=0; v<=tMax+1e-9; v+=sx){ c.beginPath(); c.moveTo(px(v),T); c.lineTo(px(v),T+h); c.stroke(); c.fillText(fmt(v,sx<1?1:0),px(v),CH-6); }
+  c.textAlign='left'; c.fillText('t (s)',L+w-30,T+12);
+  if(lo<0&&hi>0){ c.strokeStyle='#5d6b8a'; c.beginPath(); c.moveTo(L,py(0)); c.lineTo(L+w,py(0)); c.stroke(); }
+  for(const q of ser){ c.strokeStyle=q[2]; c.lineWidth=1.8; c.beginPath(); let pen=false;
+    for(const s of samples){ const v=s[q[1]]; if(!isFinite(v)){pen=false;continue;} if(!pen){c.moveTo(px(s.t),py(v));pen=true;} else c.lineTo(px(s.t),py(v)); } c.stroke();
+    const v=cur[q[1]]; if(isFinite(v)){ c.fillStyle=q[2]; c.beginPath(); c.arc(px(cur.t),py(v),3.5,0,TAU); c.fill(); } }
+  c.strokeStyle='rgba(255,255,255,.55)'; c.setLineDash([4,3]); c.beginPath(); c.moveTo(px(cur.t),T); c.lineTo(px(cur.t),T+h); c.stroke(); c.setLineDash([]);
+}
+
+/* ======================= TABELLA VALORI ======================= */
+const ROWS = [
+  ['g','Posizione'],['t','t','s'],['x','x','m'],['y','y','m'],['r','|r|','m'],['thd','θ','°'],
+  ['g','Velocità (cartesiane)'],['vx','vₓ','m/s'],['vy','v_y','m/s'],['v','|v|','m/s'],['phv','direzione di v','°'],
+  ['g','Accelerazione (cartesiane)'],['ax','aₓ','m/s²'],['ay','a_y','m/s²'],['a','|a|','m/s²'],
+  ['g','Componenti intrinseche'],['at','aₜ = dv/dt','m/s²'],['an','aₙ = v²/ρ','m/s²'],['rho','ρ (raggio di curvatura)','m'],['k','κ = 1/ρ','1/m'],
+  ['g','Componenti polari'],['vr','v_r = ṙ','m/s'],['vth','v_θ = r θ̇','m/s'],['om','θ̇ = v_θ / r','rad/s'],['ar','a_r','m/s²'],['ath','a_θ','m/s²'],
+  ['g','Altre grandezze'],['s','s (spazio percorso)','m'],['areal','dA/dt = ½|r×v|','m²/s']
+];
+(function(){ $('#vals').innerHTML = ROWS.map(r=> r[0]==='g' ? `<tr class="g"><td colspan="3">${r[1]}</td></tr>` : `<tr><td>${r[1]}</td><td class="n" id="v_${r[0]}"></td><td class="u">${r[2]}</td></tr>`).join(''); })();
+function arcLength(tt){ // spazio percorso fino a tt (dalla traiettoria campionata)
+  const n = Math.floor(tt/tMax*(traj.length-1)); let s=0;
+  for(let i=1;i<=n;i++){ const d=Math.hypot(traj[i][0]-traj[i-1][0],traj[i][1]-traj[i-1][1]); if(isFinite(d)) s+=d; }
+  if(n<traj.length-1){ const d=Math.hypot(cur.x-traj[n][0],cur.y-traj[n][1]); if(isFinite(d)) s+=d; }
+  return s;
+}
+function updateValues(){
+  const s=cur, d={...s, thd:s.r>1e-7?s.th/D2R:NaN, phv:s.v>1e-7?Math.atan2(s.vy,s.vx)/D2R:NaN, k:isFinite(s.rho)?1/s.rho:0, om:s.r>1e-7?s.vth/s.r:NaN, s:arcLength(s.t), areal:0.5*Math.abs(s.x*s.vy-s.y*s.vx)};
+  for(const r of ROWS){ if(r[0]==='g') continue; const el=document.getElementById('v_'+r[0]); const v=d[r[0]]; el.textContent = (r[0]==='rho'&&!isFinite(v)) ? '∞' : fmt(v, r[0]==='k'?3:2); }
+}
+
+/* ======================= FORMULE ======================= */
+const GENERAL = [
+  ['Vettore posizione',String.raw`\vec r(t)=x(t)\,\hat\imath+y(t)\,\hat\jmath\qquad |\vec r|=\sqrt{x^2+y^2}\qquad \theta=\operatorname{atan2}(y,x)`],
+  ['Velocità',String.raw`\vec v=\dfrac{d\vec r}{dt}=\dot x\,\hat\imath+\dot y\,\hat\jmath\qquad v=\sqrt{\dot x^2+\dot y^2}=\dfrac{ds}{dt}`],
+  ['Accelerazione',String.raw`\vec a=\dfrac{d\vec v}{dt}=\dfrac{d^2\vec r}{dt^2}=\ddot x\,\hat\imath+\ddot y\,\hat\jmath`],
+  ['Componenti intrinseche (terna di Frenet)',String.raw`\vec v=v\,\hat u_t\qquad \vec a=\dfrac{dv}{dt}\,\hat u_t+\dfrac{v^2}{\rho}\,\hat u_n`],
+  ['Calcolo di aₜ, aₙ e ρ',String.raw`a_t=\dfrac{\vec v\cdot\vec a}{v}=\dfrac{\dot x\ddot x+\dot y\ddot y}{v}\qquad a_n=\dfrac{|\vec v\times\vec a|}{v}=\dfrac{|\dot x\ddot y-\dot y\ddot x|}{v}`],
+  ['Raggio di curvatura',String.raw`\rho=\dfrac{v^3}{|\dot x\ddot y-\dot y\ddot x|}\qquad a^2=a_t^2+a_n^2`],
+  ['Componenti polari della velocità',String.raw`\vec v=\dot r\,\hat u_r+r\dot\theta\,\hat u_\theta\qquad v_r=\dot r,\;\;v_\theta=r\dot\theta`],
+  ['Componenti polari dell\'accelerazione',String.raw`\vec a=\big(\ddot r-r\dot\theta^2\big)\hat u_r+\big(r\ddot\theta+2\dot r\dot\theta\big)\hat u_\theta`],
+  ['Versori polari',String.raw`\hat u_r=\cos\theta\,\hat\imath+\sin\theta\,\hat\jmath\qquad \hat u_\theta=-\sin\theta\,\hat\imath+\cos\theta\,\hat\jmath\qquad \dfrac{d\hat u_r}{dt}=\dot\theta\,\hat u_\theta`],
+  ['Velocità areolare',String.raw`\dfrac{dA}{dt}=\tfrac12\,|\vec r\times\vec v|=\tfrac12\,r^2\dot\theta`],
+  ['Integrazione (problema inverso)',String.raw`\vec v(t)=\vec v_0+\int_0^t\vec a\,dt'\qquad \vec r(t)=\vec r_0+\int_0^t\vec v\,dt'`]
+];
+function texBlock(label, tex){
+  const div = document.createElement('div'); div.className='fx';
+  div.innerHTML = `<div class="l">${label}</div>`;
+  const body = document.createElement('div');
+  if(tex.startsWith('CODE:')){ body.innerHTML = '<code></code>'; body.firstChild.textContent = tex.slice(5); }
+  else if(window.katex){ try{ katex.render(tex, body, {displayMode:true, throwOnError:false}); }catch(e){ body.textContent=tex; } }
+  else { body.className='texfb'; body.textContent = tex; }
+  div.appendChild(body); return div;
+}
+let lastFormulaRender = 0, formulaTimer = null;
+function renderFormulas(){
+  if(!M) return;
+  if($('#paneF').hidden) return;
+  const now = performance.now();
+  if(now-lastFormulaRender < 120){ clearTimeout(formulaTimer); formulaTimer = setTimeout(renderFormulas,130); return; }
+  lastFormulaRender = now;
+  const fs = $('#fSpec'), fi = $('#fInfo'), fg = $('#fGen'); fs.innerHTML=''; fi.innerHTML=''; fg.innerHTML='';
+  M.tex(P).forEach(([l,t])=>fs.appendChild(texBlock(l,t)));
+  M.info(P).forEach(t=>fi.appendChild(texBlock('',t)));
+  GENERAL.forEach(([l,t])=>fg.appendChild(texBlock(l,t)));
+}
+
+/* ======================= INTERAZIONE CANVAS ======================= */
+let drag = null;
+cv.addEventListener('mousedown', e => { drag = {x:e.clientX, y:e.clientY, cx:view.cx, cy:view.cy}; cv.classList.add('drag'); });
+window.addEventListener('mousemove', e => { if(!drag) return; view.cx = drag.cx-(e.clientX-drag.x)/view.s; view.cy = drag.cy+(e.clientY-drag.y)/view.s; });
+window.addEventListener('mouseup', () => { drag=null; cv.classList.remove('drag'); });
+cv.addEventListener('wheel', e => { e.preventDefault(); const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  const wx = view.cx+(mx-W/2)/view.s, wy = view.cy-(my-H/2)/view.s, f = Math.exp(-e.deltaY*0.0015);
+  view.s = Math.min(5000, Math.max(0.5, view.s*f)); view.cx = wx-(mx-W/2)/view.s; view.cy = wy+(my-H/2)/view.s; }, {passive:false});
+cv.addEventListener('dblclick', fitView);
+
+/* ======================= CICLO DI ANIMAZIONE ======================= */
+let last = performance.now(), lastTab = 0;
+function frame(now){
+  const dt = Math.min(0.05,(now-last)/1000); last = now;
+  if(playing){ t += dt*speed;
+    if(t>tMax){ if($('#loop').checked) t = M.periodic ? t%tMax : 0; else { t = tMax; setPlaying(false); } } }
+  cur = S(t);
+  if(W){ drawScene(); drawChart(); }
+  if(now-lastTab>60){ updateValues(); lastTab = now; $('#tslider').value = Math.round(t/tMax*1000); $('#tread').textContent = `t = ${t.toFixed(2)} s / ${tMax.toFixed(2)} s`; }
+  if(M.id==='mcua' && !$('#paneF').hidden && playing && now-lastFormulaRender>500) renderFormulas();
+  requestAnimationFrame(frame);
+}
+selectMotion(0); updateLegend();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
